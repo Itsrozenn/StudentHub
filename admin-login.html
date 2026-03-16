@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal — StudentHub</title>
+    <meta name="description" content="Admin portal for StudentHub student services management system.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="auth-side" style="background: linear-gradient(135deg, #1a0a2e, #0a0f1e);">
+            <div class="auth-side-content">
+                <a href="index.html" class="logo" style="margin-bottom:32px; text-decoration:none">
+                    <div class="logo-icon" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">
+                        <i data-lucide="shield" class="icon-logo"></i>
+                    </div>
+                    Student<span style="color:var(--accent2)">Hub</span>
+                </a>
+                <h2>Admin<br>Portal</h2>
+                <p>Manage student requests, track resolution progress, and maintain service excellence.</p>
+                <ul class="auth-features">
+                    <li>Review and manage all student requests</li>
+                    <li>Update request statuses and add notes</li>
+                    <li>View analytics and reports</li>
+                    <li>Configure system settings</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="auth-form-side">
+            <div class="auth-form-wrap">
+                <div
+                    style="display:inline-flex;align-items:center;gap:6px;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.3);border-radius:20px;padding:5px 14px;font-size:11px;font-weight:700;color:var(--accent2);margin-bottom:20px;letter-spacing:0.5px">
+                    <i data-lucide="shield" class="icon-xs"></i> ADMIN ACCESS ONLY
+                </div>
+                <h1>Admin Sign In</h1>
+                <p class="sub">This portal is for authorized administrators only. <br>Students should use the
+                    <a href="login.html">student login</a>.
+                </p>
+
+                <div class="error-banner hidden" id="admin-login-error">
+                    <i data-lucide="alert-triangle" class="icon-inline"></i> Invalid credentials.
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="admin-email" placeholder="admin@university.edu.ph">
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="admin-pass" placeholder="Your password">
+                        <button class="input-icon" onclick="togglePw('admin-pass', this)" type="button">
+                            <i data-lucide="eye" class="icon-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="admin-login-btn"
+                    style="width:100%;justify-content:center;padding:13px;background:var(--accent2)"
+                    onclick="doAdminLogin()">Sign In to Admin →</button>
+                <a href="index.html" class="btn btn-ghost"
+                    style="width:100%;justify-content:center;margin-top:8px;text-decoration:none">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="supabase-config.js"></script>
+    <script>
+        lucide.createIcons();
+
+        function togglePw(id, btn) {
+            const input = document.getElementById(id);
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.innerHTML = '<i data-lucide="eye-off" class="icon-sm"></i>';
+            } else {
+                input.type = 'password';
+                btn.innerHTML = '<i data-lucide="eye" class="icon-sm"></i>';
+            }
+            lucide.createIcons();
+        }
+
+        async function doAdminLogin() {
+            const email = document.getElementById('admin-email').value.trim();
+            const pass = document.getElementById('admin-pass').value;
+            const errorBanner = document.getElementById('admin-login-error');
+            const btn = document.getElementById('admin-login-btn');
+            errorBanner.classList.add('hidden');
+
+            if (!email || !pass) {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> Please fill in all fields.';
+                errorBanner.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            btn.disabled = true; btn.textContent = 'Signing in…';
+
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+            if (error) {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> Invalid credentials.';
+                errorBanner.classList.remove('hidden');
+                btn.disabled = false; btn.textContent = 'Sign In to Admin →';
+                lucide.createIcons();
+                return;
+            }
+
+            const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).single();
+            if (profile && profile.role === 'admin') {
+                window.location.href = 'admin.html';
+            } else {
+                errorBanner.innerHTML = '<i data-lucide="alert-triangle" class="icon-inline"></i> You do not have admin privileges. Students should use the student login.';
+                errorBanner.classList.remove('hidden');
+                await supabase.auth.signOut();
+                btn.disabled = false; btn.textContent = 'Sign In to Admin →';
+                lucide.createIcons();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => { if (e.key === 'Enter') doAdminLogin(); });
+    </script>
+</body>
+
+</html>
